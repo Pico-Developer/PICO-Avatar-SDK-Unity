@@ -177,9 +177,9 @@ Shader "Universal Render Pipeline/FX/Stylized Water 2"
 			#pragma shader_feature_local _ _SHARP_INERSECTION _SMOOTH_INTERSECTION
 			#pragma shader_feature_local _RIVER
 
-			//Will be stripped, if extensions aren't installed
-			#pragma multi_compile _ UNDERWATER_ENABLED
-			#pragma multi_compile _ MODIFIERS_ENABLED
+			// The Sample ships without these extensions. Enable each variant after adding its shader includes.
+			//#pragma multi_compile _ UNDERWATER_ENABLED
+			//#pragma multi_compile _ MODIFIERS_ENABLED
 			//#pragma multi_compile _ WAVE_SIMULATION
 
 			#if !_ADVANCED_SHADING

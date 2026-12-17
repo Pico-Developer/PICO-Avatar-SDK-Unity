@@ -11,11 +11,20 @@
 
         Pass
         {
-            CGPROGRAM
+            HLSLPROGRAM
 
             #pragma vertex vert
             #pragma fragment frag
 
+#if UNITY_VERSION >= 600000
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            Varyings vert(Attributes input)
+            {
+                return Vert(input);
+            }
+#else
             #include "UnityCG.cginc"
 
             struct appdata
@@ -24,28 +33,38 @@
                 float2 uv : TEXCOORD0;
             };
 
-            struct v2f
+            struct Varyings
             {
-                float2 uv : TEXCOORD0;
+                float2 texcoord : TEXCOORD0;
                 float4 vertex : SV_POSITION;
             };
 
-            v2f vert (appdata v)
+            Varyings vert(appdata v)
             {
-                v2f o;
+                Varyings o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
-                o.uv = v.uv;
+                o.texcoord = v.uv;
 #ifdef UNITY_UV_STARTS_AT_TOP
-                o.uv.y = 1.0 - o.uv.y;
+                o.texcoord.y = 1.0 - o.texcoord.y;
 #endif
                 return o;
             }
 
             sampler2D _MainTex;
+#endif
 
-            fixed4 frag (v2f i) : SV_Target
+#if UNITY_VERSION >= 600000
+            half4 frag(Varyings i) : SV_Target
+#else
+            fixed4 frag(Varyings i) : SV_Target
+#endif
             {
-                fixed4 col = tex2D(_MainTex, i.uv);
+#if UNITY_VERSION >= 600000
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                half4 col = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, i.texcoord, 0);
+#else
+                fixed4 col = tex2D(_MainTex, i.texcoord);
+#endif
                 //
                 float3x3 colorConvert = float3x3(
                     1.08620299728099, 0.0163238132661583, 0.000618114675098461,
@@ -63,7 +82,7 @@
                 col.rgb = mul(col.rgb, colorConvert);
                 return col;
             }
-            ENDCG
+            ENDHLSL
         }
     }
 }

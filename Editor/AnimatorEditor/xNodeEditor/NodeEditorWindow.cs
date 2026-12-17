@@ -224,9 +224,15 @@ namespace Pico.Avatar.XNodeEditor
         }
 
         [OnOpenAsset(0)]
+#if UNITY_6000_3_OR_NEWER
+        public static bool OnOpen(EntityId entityId, int line)
+        {
+            var nodeGraph = EditorUtility.EntityIdToObject(entityId) as Pico.Avatar.XNode.NodeGraph;
+#else
         public static bool OnOpen(int instanceID, int line)
         {
-            Pico.Avatar.XNode.NodeGraph nodeGraph = EditorUtility.InstanceIDToObject(instanceID) as Pico.Avatar.XNode.NodeGraph;
+            var nodeGraph = EditorUtility.InstanceIDToObject(instanceID) as Pico.Avatar.XNode.NodeGraph;
+#endif
             if (nodeGraph != null)
             {
                 Open(nodeGraph);

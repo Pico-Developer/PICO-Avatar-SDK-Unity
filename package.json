@@ -1,7 +1,7 @@
 {
   "name": "org.byted.avatar.sdk",
   "displayName": "PICO Avatar",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "unity": "2022.3",
   "description": "Provides a range of features, components, and scripts covering rendering, interaction, sensing, platform services, and more.",
   "keywords": [
@@ -13,6 +13,7 @@
   "dependencies": {
     "com.unity.inputsystem": "1.5.1",
     "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
     "com.unity.mathematics": "1.2.6",
     "com.unity.nuget.newtonsoft-json": "3.2.1",
     "com.unity.render-pipelines.universal": "14.0.12"

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using ByteDance.PICO.XR;
 using UnityEngine;
@@ -82,19 +82,12 @@ namespace Pico.Avatar.Sample
             {
                 Log($"Platform GameInitialize Start");
 
-#if UNITY_EDITOR_WIN
-                try
-                {
-                    ByteDance.PICO.Platform.Service.CoreService.Initialize();
-                    platform_SvrAccessToken();
-                }
-                catch (Exception e)
-                {
-                    Console.WriteLine(e);
-                    StartCoroutine(Sample_SvrAccessToken()); 
-                }
-#elif UNITY_EDITOR_OSX
-                StartCoroutine(Sample_SvrAccessToken()); // sample token
+#if UNITY_EDITOR
+                // Use the official sample account consistently in the Editor.
+                // The shared token must use the official regional sample app ID.
+                m_platformAppID = Utility.IsCnDevice() ? ChinaOfficialAppId : OverSeaOfficialAppId;
+                PXR_PlatformSetting.Instance.appID = m_platformAppID;
+                StartCoroutine(Sample_SvrAccessToken());
 #else
                 ByteDance.PICO.Platform.Service.CoreService.Initialize();
                 var platformAppId = ByteDance.PICO.Platform.Service.ApplicationService.GetSystemInfo().IsCnDevice
@@ -248,4 +241,3 @@ namespace Pico.Avatar.Sample
     }
 
 }
-

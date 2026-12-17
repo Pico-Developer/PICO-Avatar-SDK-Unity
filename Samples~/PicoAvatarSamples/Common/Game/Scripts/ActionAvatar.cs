@@ -2,6 +2,10 @@
 using ByteDance.PICO.Platform.Service;
 using UnityEngine;
 using UnityEngine.InputSystem;
+#if (UNITY_EDITOR_OSX || UNITY_EDITOR_WIN) && !NO_XR
+using UnityEngine.XR;
+using XRCommonUsages = UnityEngine.XR.CommonUsages;
+#endif
 
 namespace Pico.Avatar.Sample
 {
@@ -35,6 +39,9 @@ namespace Pico.Avatar.Sample
 
         private PicoAvatar avatar;
         private AvatarBodyAnimController _bodyAnimController;
+#if (UNITY_EDITOR_OSX || UNITY_EDITOR_WIN) && !NO_XR
+        private bool _editorHeadIKSuspended;
+#endif
         private Vector3 _cameraOffsetPosition = new Vector3(0.0f, 0.0f, 0.0f);
         private bool _isHeightAutoFitInitialized = false;
 
@@ -366,6 +373,10 @@ namespace Pico.Avatar.Sample
 #endif
                 _bodyAnimController.bipedIKController.SetIKAutoStopModeEnable(IKAutoStopMode.ControllerLoseTracking, true);
                 _bodyAnimController.bipedIKController.SetIKAutoStopModeEnable(IKAutoStopMode.ControllerFarAway, true);
+#if (UNITY_EDITOR_OSX || UNITY_EDITOR_WIN) && !NO_XR
+                _editorHeadIKSuspended = false;
+                UpdateEditorHeadIK(avatarEntity);
+#endif
 
                 //test creating animation clip layer on top
                 //AvatarAnimationLayer animationLayer = _bodyAnimController.CreateAnimationLayerByName("actionLayer");
@@ -375,6 +386,35 @@ namespace Pico.Avatar.Sample
                 //animationLayer.playAnimationClip("holdController", 0, 1, 0);
             }
         }
+
+#if (UNITY_EDITOR_OSX || UNITY_EDITOR_WIN) && !NO_XR
+        private void UpdateEditorHeadIK(AvatarEntity avatarEntity)
+        {
+            var bipedIKController = _bodyAnimController?.bipedIKController;
+            if (bipedIKController == null || avatarEntity.bodyAnimController != _bodyAnimController)
+                return;
+
+            var reader = avatarEntity.deviceInputReader;
+            // Only suspend the ordinary XR head effector. Scene targets and custom hands retain their own inputs.
+            bool suspendHead = isMainAvatar && ikSettings != null && ikSettings.ikMode != AvatarIKMode.None &&
+                reader?.GetType() == typeof(PXRDeviceInputReader) && avatarEntity.avatarIKTargetsConfig.headTarget == null &&
+                reader.targetTransforms[(int)IDeviceInputReader.DeviceType.Head] == null && !HasEditorHeadPose();
+            if (suspendHead == _editorHeadIKSuspended)
+                return;
+
+            bipedIKController.SetIKEnable(IKEffectorType.Head, !suspendHead);
+            _editorHeadIKSuspended = suspendHead;
+        }
+
+        private static bool HasEditorHeadPose()
+        {
+            var head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
+            return head.isValid &&
+                (!head.TryGetFeatureValue(XRCommonUsages.isTracked, out bool tracked) || tracked) &&
+                head.TryGetFeatureValue(XRCommonUsages.devicePosition, out _) &&
+                head.TryGetFeatureValue(XRCommonUsages.deviceRotation, out _);
+        }
+#endif
 
         #region autofit height
         void InitAutoFitController()
@@ -460,6 +500,10 @@ namespace Pico.Avatar.Sample
 
                 ikSettings.UpdateAvatarIKSettings(avatarEntity);
             }
+
+#if (UNITY_EDITOR_OSX || UNITY_EDITOR_WIN) && !NO_XR
+            UpdateEditorHeadIK(avatarEntity);
+#endif
 
             var autoFitController = _bodyAnimController?.autoFitController;
             if (autoFitController != null &&

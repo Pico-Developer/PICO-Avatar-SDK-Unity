@@ -55,12 +55,34 @@ namespace Pico
 
 			public override void Create()
 			{
+#if !PICO_AVATAR_CORE_RENDER_GRAPH_17_3_OR_NEWER
+				blitPass?.Dispose();
+#endif
 				blitPass = new PicoAvatarDrawFullscreenPass(name);
 			}
+
+#if !PICO_AVATAR_CORE_RENDER_GRAPH_17_3_OR_NEWER
+			protected override void Dispose(bool disposing)
+			{
+				blitPass?.Dispose();
+			}
+
+			public override void SetupRenderPasses(UnityEngine.Rendering.Universal.ScriptableRenderer renderer,
+				in UnityEngine.Rendering.Universal.RenderingData renderingData)
+			{
+				blitPass?.SetCameraColorTarget(renderer.cameraColorTargetHandle);
+			}
+#endif
 
 			public override void AddRenderPasses(UnityEngine.Rendering.Universal.ScriptableRenderer renderer,
 				ref UnityEngine.Rendering.Universal.RenderingData renderingData)
 			{
+#if UNITY_EDITOR
+				if (renderingData.cameraData.isSceneViewCamera)
+				{
+					return;
+				}
+#endif
 				//
 				if (PicoAvatarApp.instance != null &&
 				    ((uint)PicoAvatarApp.instance.appSettings.enabledFullscreenFeatures & (uint)settings.featureType) ==
@@ -95,6 +117,10 @@ namespace Pico
 				//
 				blitPass.renderPassEvent = settings.renderPassEvent;
 				blitPass.settings = settings;
+				if (!blitPass.Setup())
+				{
+					return;
+				}
 				renderer.EnqueuePass(blitPass);
 			}
 		}

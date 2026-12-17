@@ -1,6 +1,12 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+#if UNITY_6000_2_OR_NEWER
+using MaterialId = UnityEngine.EntityId;
+#else
+using MaterialId = System.Int32;
+#endif
 
 namespace Pico
 {
@@ -8,19 +14,30 @@ namespace Pico
     {
         public class URPShaderInspector : ShaderGUI
         {
-            static Dictionary<int, float> _colorRegion1MinXValues = new Dictionary<int, float>();
+            static Dictionary<MaterialId, float> _colorRegion1MinXValues = new Dictionary<MaterialId, float>();
 
             public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
             {
                 var mat = materialEditor.target as Material;
-                int instID = mat.GetInstanceID();
+#if UNITY_6000_2_OR_NEWER
+                var materialId = mat.GetEntityId();
+#else
+                var materialId = mat.GetInstanceID();
+#endif
                 bool colorRegionBaked = mat.IsKeywordEnabled("PAV_COLOR_REGION_BAKED");
 
                 bool usingAlbedoHue = false;
                 for (int i = 0; i < properties.Length; ++i)
                 {
                     var prop = properties[i];
-                    if ((prop.flags & MaterialProperty.PropFlags.HideInInspector) == 0)
+#if UNITY_6000_3_OR_NEWER
+                    bool hidden = (prop.propertyFlags & ShaderPropertyFlags.HideInInspector) != 0;
+                    bool isVector = prop.propertyType == ShaderPropertyType.Vector;
+#else
+                    bool hidden = (prop.flags & MaterialProperty.PropFlags.HideInInspector) != 0;
+                    bool isVector = prop.type == MaterialProperty.PropType.Vector;
+#endif
+                    if (!hidden)
                     {
                         const float MaxSVA = 5.0f;
 
@@ -41,7 +58,7 @@ namespace Pico
                                 usingAlbedoHue = prop.floatValue > 0;
                             }
                         }
-                        else if (prop.displayName.StartsWith("ColorRegion") && prop.type == MaterialProperty.PropType.Vector)
+                        else if (prop.displayName.StartsWith("ColorRegion") && isVector)
                         {
                             if (!colorRegionBaked)
                             {
@@ -73,23 +90,23 @@ namespace Pico
                             if (!colorRegionBaked && usingAlbedoHue)
                             {
                                 float colorRegion1MinX = 0;
-                                if (!_colorRegion1MinXValues.TryGetValue(instID, out colorRegion1MinX))
+                                if (!_colorRegion1MinXValues.TryGetValue(materialId, out colorRegion1MinX))
                                 {
-                                    _colorRegion1MinXValues.Add(instID, colorRegion1MinX);
+                                    _colorRegion1MinXValues.Add(materialId, colorRegion1MinX);
                                 }
                                 colorRegion1MinX = EditorGUILayout.FloatField("ColorRegion1MinX", colorRegion1MinX);
-                                _colorRegion1MinXValues[instID] = colorRegion1MinX;
+                                _colorRegion1MinXValues[materialId] = colorRegion1MinX;
                             }
                         }
 
-                        if (prop.displayName.StartsWith("ColorRegion") && prop.type == MaterialProperty.PropType.Vector)
+                        if (prop.displayName.StartsWith("ColorRegion") && isVector)
                         {
                             if (!colorRegionBaked)
                             {
                                 Vector4 vec = prop.vectorValue;
                                 if (usingAlbedoHue)
                                 {
-                                    vec.x -= _colorRegion1MinXValues[instID];
+                                    vec.x -= _colorRegion1MinXValues[materialId];
                                 }
                                 vec.x = vec.x % 1.0f;
                                 if (vec.x < 0.0f)
@@ -110,14 +127,14 @@ namespace Pico
                                 {
                                     if (StrToRGB(rgbText, ref rgb))
                                     {
-                                        ApplyRGB(prop, rgb, MaxSVA, usingAlbedoHue, usingAlbedoHue ? _colorRegion1MinXValues[instID] : 0);
+                                        ApplyRGB(prop, rgb, MaxSVA, usingAlbedoHue, usingAlbedoHue ? _colorRegion1MinXValues[materialId] : 0);
                                     }
                                 }
                                 EditorGUI.BeginChangeCheck();
                                 rgb = EditorGUILayout.ColorField(rgb, GUILayout.Width(50));
                                 if (EditorGUI.EndChangeCheck())
                                 {
-                                    ApplyRGB(prop, rgb, MaxSVA, usingAlbedoHue, usingAlbedoHue ? _colorRegion1MinXValues[instID] : 0);
+                                    ApplyRGB(prop, rgb, MaxSVA, usingAlbedoHue, usingAlbedoHue ? _colorRegion1MinXValues[materialId] : 0);
                                 }
                                 EditorGUILayout.EndHorizontal();
                             }

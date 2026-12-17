@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Runtime.InteropServices;
 using AOT;
 using Unity.Collections;
@@ -175,8 +175,21 @@ namespace Pico
 			// Path of directory where to place AvatarSDKScript
 			public static string scriptResourcePath 
 			{ 
-				get => System.IO.Path.Combine(Application.dataPath.Replace("Assets", string.Empty),
-				"Packages/org.byted.avatar.sdk/Runtime/Resources"); 
+                                get
+                                {
+#if UNITY_EDITOR
+                                        // UPM asset paths are virtual for local and cached packages.
+                                        // The native runtime needs the package's physical directory.
+                                        var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(
+                                                "Packages/org.byted.avatar.sdk");
+                                        if (package != null && !string.IsNullOrEmpty(package.resolvedPath))
+                                        {
+                                                return System.IO.Path.Combine(package.resolvedPath, "Runtime/Resources");
+                                        }
+#endif
+                                        return System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath),
+                                                "Packages/org.byted.avatar.sdk/Runtime/Resources");
+                                }
 			}
 
 			// Path of root directory where to place persistent cache data.
