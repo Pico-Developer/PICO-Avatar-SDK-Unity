@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Networking;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -64,47 +65,35 @@ namespace Pico.Avatar.Sample
                 m_hasInitFish = true;
                 yield break;
             }
-            string filrListURL = Path.Combine(OrgPath, fileListFileName);
-#if UNITY_EDITOR
-            WWW m_fileRequest = new WWW("file://" + filrListURL);
-#else
-            WWW m_fileRequest = new WWW(filrListURL);
-#endif
-            yield return m_fileRequest;
-
-            if (!string.IsNullOrEmpty(m_fileRequest.error))
+            string fileListPath = Path.Combine(OrgPath, fileListFileName);
+            string waitWriteText;
+            using (var request = UnityWebRequest.Get(GetRequestUrl(fileListPath)))
             {
-                Debug.LogError(m_fileRequest.error + ":" + m_fileRequest.url);
-            }
-            else if (!m_fileRequest.isDone)
-            {
-                Debug.LogErrorFormat("DecompressionAnimation Support animation_file_list fail");
-            }
-            string waitWriteText = "";
-            try
-            {
-                string directory = Path.GetDirectoryName(localAnimFileList);
-                if (m_fileRequest != null)
+                yield return request.SendWebRequest();
+                if (request.result != UnityWebRequest.Result.Success)
                 {
-                    if (!Directory.Exists(directory))
-                        Directory.CreateDirectory(directory);
-
-                    waitWriteText = m_fileRequest.text;
-                    Debug.LogFormat("txt content {0}", waitWriteText);
-
-                    initFileList(localAnimFileList, m_fileRequest.text);
+                    Debug.LogError(request.error + ":" + request.url);
+                    m_hasInitFish = true;
+                    yield break;
                 }
 
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(localAnimFileList));
+                    waitWriteText = request.downloadHandler.text;
+                    Debug.LogFormat("txt content {0}", waitWriteText);
+                    initFileList(localAnimFileList, waitWriteText);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogErrorFormat("DecompressionAnimation Support fail,IO error {0}", ex.Message);
+                    m_hasInitFish = true;
+                    yield break;
+                }
             }
-            catch (System.Exception ex)
-            {
-                Debug.LogErrorFormat("DecompressionAnimation Support fail,IO error {0}", ex.Message);
-                m_hasInitFish = true;
-                yield break;
-            }
-            m_fileRequest.Dispose();
 
-            //copy asset to persistentDataPath
+            // copy asset to persistentDataPath
+            bool allFilesCopied = true;
             foreach (var item in m_animGroup)
             {
                 string folderName = item.Key;
@@ -112,54 +101,52 @@ namespace Pico.Avatar.Sample
 
                 string folderTargetFullPath = Path.Combine(LocalPath, folderName);
                 string folderLocalFullPath = Path.Combine(OrgPath, folderName);
-                if (!Directory.Exists(folderTargetFullPath))
-                    Directory.CreateDirectory(folderTargetFullPath);
+                Directory.CreateDirectory(folderTargetFullPath);
 
                 for (int i = 0; i < fileList.Count; i++)
                 {
                     string fileName = fileList[i];
                     string localFileFullPath = Path.Combine(folderLocalFullPath, fileName);
                     string targetFileFullPath = Path.Combine(folderTargetFullPath, fileName);
-#if UNITY_EDITOR
-                    WWW www = new WWW("file://" + localFileFullPath);
-#else
-                WWW www = new WWW(localFileFullPath);
-#endif
-                    yield return www;
-
-                    if (!string.IsNullOrEmpty(www.error))
+                    using (var request = UnityWebRequest.Get(GetRequestUrl(localFileFullPath)))
                     {
-                        Debug.LogError(www.error + ":" + www.url);
-                    }
-                    else if (!www.isDone)
-                    {
-                        Debug.LogErrorFormat("DecompressionAnimation Support animation_file_list fail");
-                    }
-
-                    try
-                    {
-                        if (www != null)
+                        yield return request.SendWebRequest();
+                        if (request.result != UnityWebRequest.Result.Success)
                         {
-                            File.WriteAllBytes(targetFileFullPath, www.bytes);
-                            Debug.LogFormat("Copy Finish file:{0}", targetFileFullPath);
+                            Debug.LogError(request.error + ":" + request.url);
+                            allFilesCopied = false;
+                            continue;
                         }
 
-                    }
-                    catch (System.Exception ex)
-                    {
-                        Debug.LogErrorFormat("WriteFile error {0}", ex.Message);
+                        try
+                        {
+                            File.WriteAllBytes(targetFileFullPath, request.downloadHandler.data);
+                            Debug.LogFormat("Copy Finish file:{0}", targetFileFullPath);
+                        }
+                        catch (Exception ex)
+                        {
+                            Debug.LogErrorFormat("WriteFile error {0}", ex.Message);
+                            allFilesCopied = false;
+                        }
                     }
                 }
-
-
             }
 
-            if (!string.IsNullOrEmpty(waitWriteText))
+            if (allFilesCopied && !string.IsNullOrEmpty(waitWriteText))
                 File.WriteAllText(localAnimFileList, waitWriteText);
 
             m_hasInitFish = true;
-
         }
+
+        private static string GetRequestUrl(string path)
+        {
+            // StreamingAssets can already be a URL, including jar:file:// on Android.
+            if (path.IndexOf("://", StringComparison.Ordinal) >= 0)
+                return path;
+
+            return new Uri(Path.GetFullPath(path)).AbsoluteUri;
+        }
+
         private void initFileList(string path, string content)
         {
             m_animGroup.Clear();

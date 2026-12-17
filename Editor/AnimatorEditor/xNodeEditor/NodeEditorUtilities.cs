@@ -310,7 +310,11 @@ namespace Pico.Avatar.XNodeEditor
         public static void CreateFromTemplate(string initialName, string templatePath)
         {
             ProjectWindowUtil.StartNameEditingIfProjectWindowExists(
+#if UNITY_6000_5_OR_NEWER
+                EntityId.None,
+#else
                 0,
+#endif
                 ScriptableObject.CreateInstance<DoCreateCodeFile>(),
                 initialName,
                 scriptIcon,
@@ -318,10 +322,17 @@ namespace Pico.Avatar.XNodeEditor
             );
         }
 
-        /// Inherits from EndNameAction, must override EndNameAction.Action
+#if UNITY_6000_5_OR_NEWER
+        public class DoCreateCodeFile : UnityEditor.ProjectWindowCallback.AssetCreationEndAction
+#else
         public class DoCreateCodeFile : UnityEditor.ProjectWindowCallback.EndNameEditAction
+#endif
         {
+#if UNITY_6000_5_OR_NEWER
+            public override void Action(EntityId entityId, string pathName, string resourceFile)
+#else
             public override void Action(int instanceId, string pathName, string resourceFile)
+#endif
             {
                 Object o = CreateScript(pathName, resourceFile);
                 ProjectWindowUtil.ShowCreatedAsset(o);

@@ -32,11 +32,11 @@ RenderSettings:
   m_FlareFadeSpeed: 3
   m_HaloTexture: {fileID: 0}
   m_SpotCookie: {fileID: 10001, guid: 0000000000000000e000000000000000, type: 0}
-  m_DefaultReflectionMode: 0
+  m_DefaultReflectionMode: 1
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
   m_ReflectionIntensity: 1
-  m_CustomReflection: {fileID: 0}
+  m_CustomReflection: {fileID: 8900000, guid: b73dea8c550dd4bfcbea19b1cf782e2e, type: 3}
   m_Sun: {fileID: 0}
   m_IndirectSpecularColor: {r: 0.7115924, g: 0.660553, b: 0.6531304, a: 1}
   m_UseRadianceAmbientProbe: 0
@@ -97,7 +97,7 @@ LightmapSettings:
     m_ExportTrainingData: 0
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
-  m_LightingDataAsset: {fileID: 0}
+  m_LightingDataAsset: {fileID: 112000000, guid: 046b09802a68f4320a0dad0aa63f6564, type: 2}
   m_LightingSettings: {fileID: 4890085278179872738, guid: adee2fcc66ecec54e925f10de083c63c,
     type: 2}
 --- !u!196 &4

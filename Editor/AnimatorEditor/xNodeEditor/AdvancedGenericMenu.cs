@@ -75,7 +75,12 @@ namespace Pico.Avatar.XNodeEditor
             }
             else
             {
-                item = currentRoot.children.OfType<AdvancedGenericMenuItem>().FirstOrDefault(x => x.name == paths[0]);
+#if UNITY_6000_5_OR_NEWER
+                var children = currentRoot.childList;
+#else
+                var children = currentRoot.children;
+#endif
+                item = children.OfType<AdvancedGenericMenuItem>().FirstOrDefault(x => x.name == paths[0]);
                 if (item == null)
                     currentRoot.AddChild(item = new AdvancedGenericMenuItem(paths[0]));
             }

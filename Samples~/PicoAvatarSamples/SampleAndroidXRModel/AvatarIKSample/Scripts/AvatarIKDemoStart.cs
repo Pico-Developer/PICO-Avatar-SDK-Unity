@@ -13,7 +13,7 @@ namespace Pico.Avatar.Sample
         private AvatarIKSettingsSample defaultIKSettings = null;
         
         #region Button Actions
-        public UnityEngine.XR.Interaction.Toolkit.XRRayInteractor RightRayInteractor;
+        public MonoBehaviour RightRayInteractor;
         private bool aButtonIsOnClick = false;
         private bool aButtonIsOnPress = false;
         private bool xButtonIsOnClick = false;

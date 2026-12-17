@@ -581,7 +581,7 @@ namespace Pico
 					if (AvatarEnv.avatarPackedPathFirst || thirdPackage)
 					{
 						MemoryView jsData = null;
-#if !UNITY_EDITOR && UNITY_ANDROID && !BUILD_THIRDAPP_INTERNAL
+#if !UNITY_EDITOR && UNITY_ANDROID && (AVATAR_MATRIX_SAMPLE || !BUILD_THIRDAPP_INTERNAL)
 						localMode = accessType == AccessType.OwnApp;
 #endif
 						
@@ -633,6 +633,9 @@ namespace Pico
 				if (nt == "cn" || nt == "cn-test") return "cn";
 				if (nt == "ttp") return "ttp";
 				return "row";
+#elif UNITY_ANDROID
+				if (IsCnDevice()) return "cn";
+				return loginSettings.nationType == "ttp" ? "ttp" : "row";
 #else
 				return ByteDance.PICO.Platform.Service.ApplicationService.GetSystemInfo().IsCnDevice ? "cn" : "row";
 #endif
@@ -924,7 +927,7 @@ namespace Pico
 				{
 					yield break;
 				}
-#if !UNITY_EDITOR && UNITY_ANDROID && !BUILD_THIRDAPP_INTERNAL
+#if !UNITY_EDITOR && UNITY_ANDROID && (AVATAR_MATRIX_SAMPLE || !BUILD_THIRDAPP_INTERNAL)
 				localMode = accessType == AccessType.OwnApp;
 #endif
 				if(!CheckRomVersion())

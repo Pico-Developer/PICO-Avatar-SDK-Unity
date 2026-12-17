@@ -52,8 +52,7 @@ namespace Pico.Avatar.Sample
 
         void OnChangeUI(Button btn, string sceneName)
         {
-            if (_currSelectButton != null && btn.transform.GetInstanceID() 
-                == _currSelectButton.transform.GetInstanceID())
+            if (_currSelectButton != null && btn.transform == _currSelectButton.transform)
                 return;
             var color = btn.colors;
             

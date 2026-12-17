@@ -70,7 +70,7 @@ namespace Pico.Avatar
 		/// NewOSAvatar >= 2.9.0
 		/// GPU Batch & Avatar >= 2.9.1
 		/// </summary>
-		[NonSerialized] public const string avatarSdkVersion = "2.9.1";
+		[NonSerialized] public const string avatarSdkVersion = "6.1.0";
 
 		/// <summary>
 		/// the unity upload tool.

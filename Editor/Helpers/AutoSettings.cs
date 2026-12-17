@@ -6,40 +6,73 @@ using UnityEngine.Rendering;
 [InitializeOnLoad]
 public class AutoSettings : MonoBehaviour
 {
+    private const string PipelineAssetPath =
+        "Packages/org.byted.avatar.sdk/Runtime/Settings/PipelineSettings/URP/UniversalRP-ForwardRenderer-LowQuality.asset";
+    private const string SettingsPromptShown = "PicoAvatarSDK.AutoSettingsPromptShown";
+
     static AutoSettings()
     {
-        EditorApplication.delayCall += AutoSDKSettings;
+        EditorApplication.delayCall += ShowIfNeeded;
     }
-    
+
+    internal static void ShowIfNeeded()
+    {
+        if (Application.isBatchMode || SessionState.GetBool(SettingsPromptShown, false))
+        {
+            return;
+        }
+
+        if (!PlayerSettings.Android.forceSDCardPermission &&
+            PlayerSettings.Android.minSdkVersion >= AndroidSdkVersions.AndroidApiLevel29 &&
+            GraphicsSettings.defaultRenderPipeline != null)
+        {
+            return;
+        }
+
+        AutoSDKSettings();
+    }
+
     [MenuItem("AvatarSDK/Auto Setting", false, 5)]
     static void AutoSDKSettings()
     {
-        EditorApplication.delayCall -= AutoSDKSettings;
-        if (PlayerSettings.Android.forceSDCardPermission || !EditorUtility.DisplayDialog(
-                "Auto Setting",
-                "I can configure player settings for you, but editor will restart. Do you agree?\nNote:If you disagree, you can call this again by AvatarSDK/Auto Setting.",
-                "Agree",
-                "Disagree")) return;
-        GraphicsSettings.renderPipelineAsset =
-            AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Packages/org.byted.avatar.sdk/Runtime/Settings/PipelineSettings/URP/UniversalRP-ForwardRenderer-LowQuality.asset");
-        
-        QualitySettings.renderPipeline = GraphicsSettings.renderPipelineAsset;
-        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
-        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
-        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new [] { GraphicsDeviceType.OpenGLES3 });
-            
-        PlayerSettings.SetNormalMapEncoding(BuildTargetGroup.Android,NormalMapEncoding.XYZ);
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        PlayerSettings.Android.forceSDCardPermission = true;
-        PlayerSettings.openGLRequireES31 = true;
-        PlayerSettings.colorSpace = ColorSpace.Linear;
-        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
-        AssetDatabase.SaveAssets();
-        EditorApplication.OpenProject(GetCurrentProjectPath());
+        SessionState.SetBool(SettingsPromptShown, true);
+        const string androidConfiguration = "This configures the Android player for the Avatar SDK and uses internal storage for writing. Your existing target API setting is preserved.";
+        if (EditorUtility.DisplayDialog("Auto Setting",
+                androidConfiguration + "\nThe Editor will reopen the project after applying these settings.",
+                "Agree", "Cancel") && ApplyProjectSettings())
+        {
+            EditorApplication.OpenProject(Directory.GetParent(Application.dataPath).FullName);
+        }
     }
 
-    private static string GetCurrentProjectPath()
+    private static bool ApplyProjectSettings()
     {
-        return Directory.GetParent(Application.dataPath)?.FullName;
+        var pipelineAsset = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(PipelineAssetPath);
+        if (pipelineAsset == null)
+        {
+            Debug.LogError($"Avatar SDK Auto Setting could not load the render pipeline asset at {PipelineAssetPath}.");
+            return false;
+        }
+
+        GraphicsSettings.defaultRenderPipeline = pipelineAsset;
+        QualitySettings.renderPipeline = pipelineAsset;
+        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+        PlayerSettings.SetNormalMapEncoding(BuildTargetGroup.Android, NormalMapEncoding.XYZ);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        var minSdkVersion = PlayerSettings.Android.minSdkVersion;
+        if (minSdkVersion < AndroidSdkVersions.AndroidApiLevel29)
+        {
+            minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
+            PlayerSettings.Android.minSdkVersion = minSdkVersion;
+        }
+
+        PlayerSettings.Android.forceSDCardPermission = false;
+
+        PlayerSettings.openGLRequireES31 = true;
+        PlayerSettings.colorSpace = ColorSpace.Linear;
+        AssetDatabase.SaveAssets();
+        return true;
     }
 }

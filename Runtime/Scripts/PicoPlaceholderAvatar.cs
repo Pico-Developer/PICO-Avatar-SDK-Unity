@@ -205,7 +205,11 @@ namespace Pico
 						}
 						else
 						{
-							copiedEntityGo.SetActiveRecursively(true); //other avatar || local mirror avatar.
+							// Remote and mirrored placeholders also activate initially inactive children.
+							foreach (var transform in copiedEntityGo.GetComponentsInChildren<Transform>(true))
+							{
+								transform.gameObject.SetActive(true);
+							}
 						}
 
 						if (isForLocalAvatar == true) //mirror avatar || local avatar.

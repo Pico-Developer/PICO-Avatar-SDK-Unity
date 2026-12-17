@@ -1,11 +1,8 @@
-using System;
-using System.IO;
 using Pico.Avatar;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEditor.UIElements;
-using UnityEngine.Rendering;
 
 
 public class PicoAvatarSDKHelperWindow : EditorWindow
@@ -29,7 +26,7 @@ public class PicoAvatarSDKHelperWindow : EditorWindow
 
     public PicoAvatarSDKHelperWindow()
     {
-        EditorApplication.delayCall += AutoSDKSettings;
+        EditorApplication.delayCall += AutoSettings.ShowIfNeeded;
     }
 
     private void OnEnable()
@@ -129,33 +126,5 @@ public class PicoAvatarSDKHelperWindow : EditorWindow
             ve.style.opacity = 0;
             ve.style.display = DisplayStyle.None;
         }
-    }
-    static void AutoSDKSettings()
-    {
-        EditorApplication.delayCall -= AutoSDKSettings;
-        if (PlayerSettings.Android.forceSDCardPermission || !EditorUtility.DisplayDialog(
-                "Auto Setting",
-                "I can configure playersetting for you, but editor will restart. Do you agree?",
-                "Agree",
-                "Disagree")) return;
-        GraphicsSettings.renderPipelineAsset =
-            Resources.Load<RenderPipelineAsset>("UniversalRP-ForwardRenderer-LowQuality");
-          
-        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
-        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
-        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new [] { GraphicsDeviceType.OpenGLES3 });
-            
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        PlayerSettings.Android.forceSDCardPermission = true;
-        PlayerSettings.openGLRequireES31 = true;
-        PlayerSettings.colorSpace = ColorSpace.Linear;
-        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
-        AssetDatabase.SaveAssets();
-        EditorApplication.OpenProject(GetCurrentProjectPath());
-    }
-
-    private static string GetCurrentProjectPath()
-    {
-        return Directory.GetParent(Application.dataPath)?.FullName;
     }
 }

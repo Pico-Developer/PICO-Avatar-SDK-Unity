@@ -16,16 +16,31 @@
 		Pass
 		{
             Name "Sobel Filter"
+            Cull Off ZWrite Off ZTest Always
             HLSLPROGRAM
 
             float _MipBias;
             float _BaseColorAmplify;
-            #include "../Universal/ShaderLibrary/SurfaceInput.hlsl"
-            #include "../Core/ShaderLibrary/Color.hlsl"
             
             #pragma shader_feature RAW_OUTLINE
             #pragma shader_feature POSTERIZE
-            
+
+            float _Delta;
+            int _PosterizationCount;
+
+#if UNITY_VERSION >= 600000
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            Varyings vert(Attributes input)
+            {
+                return Vert(input);
+            }
+#else
+            #include "../Universal/ShaderLibrary/SurfaceInput.hlsl"
+            #include "../Core/ShaderLibrary/Color.hlsl"
+
             TEXTURE2D(_CameraDepthTexture);
             SAMPLER(sampler_CameraDepthTexture);
             
@@ -33,9 +48,6 @@
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
 #endif
-            float _Delta;
-            int _PosterizationCount;
-            
             struct Attributes
             {
                 float4 positionOS       : POSITION;
@@ -44,14 +56,28 @@
 
             struct Varyings
             {
-                float2 uv        : TEXCOORD0;
+                float2 texcoord  : TEXCOORD0;
                 float4 vertex : SV_POSITION;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
+
+            Varyings vert(Attributes input)
+            {
+                Varyings output = (Varyings)0;
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+                VertexPositionInputs vertexInput = GetVertexPositionInputs(input.positionOS.xyz);
+                output.vertex = vertexInput.positionCS;
+                output.texcoord = input.uv;
+                return output;
+            }
+#endif
             
             float SampleDepth(float2 uv)
             {
-#if defined(UNITY_STEREO_INSTANCING_ENABLED) || defined(UNITY_STEREO_MULTIVIEW_ENABLED)
+#if UNITY_VERSION >= 600000
+                return SampleSceneDepth(uv);
+#elif defined(UNITY_STEREO_INSTANCING_ENABLED) || defined(UNITY_STEREO_MULTIVIEW_ENABLED)
                 return SAMPLE_TEXTURE2D_ARRAY(_CameraDepthTexture, sampler_CameraDepthTexture, uv, unity_StereoEyeIndex).r;
 #else
                 return SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, sampler_CameraDepthTexture, uv);
@@ -82,27 +108,24 @@
                 return sqrt(hr * hr + vt * vt);
             }
             
-            Varyings vert(Attributes input)
-            {
-                Varyings output = (Varyings)0;
-                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-
-                VertexPositionInputs vertexInput = GetVertexPositionInputs(input.positionOS.xyz);
-                output.vertex = vertexInput.positionCS;
-                output.uv = input.uv;
-                
-                return output;
-            }
-            
             half4 frag (Varyings input) : SV_Target 
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                
-                float s = pow(1 - saturate(sobel(input.uv)), 50);
+
+#if UNITY_VERSION >= 600000
+                float2 depthUV = GetNormalizedScreenSpaceUV(input.positionCS.xy);
+#else
+                float2 depthUV = input.texcoord;
+#endif
+                float s = pow(1 - saturate(sobel(depthUV)), 50);
 #ifdef RAW_OUTLINE
                 return half4(s.xxx, 1);
 #else
-                half4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+#if UNITY_VERSION >= 600000
+                half4 col = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, input.texcoord, 0);
+#else
+                half4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.texcoord);
+#endif
 #ifdef POSTERIZE
                 col = pow(col, 0.4545);
                 float3 c = RgbToHsv(col);

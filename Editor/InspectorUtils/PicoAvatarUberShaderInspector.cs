@@ -61,7 +61,7 @@ namespace UnityEditor.Rendering.Universal.ShaderGUI
             }
         }
         // material changed check
-        public override void MaterialChanged(Material material)
+        public override void ValidateMaterial(Material material)
         {
             if (material == null)
                 throw new ArgumentNullException("material");
@@ -126,9 +126,8 @@ namespace UnityEditor.Rendering.Universal.ShaderGUI
             }
             if (EditorGUI.EndChangeCheck())
             {
-                // MaterialChanged(material);
-                foreach (var obj in ShaderModeProperties.targets)
-                    MaterialChanged((Material)obj);
+                foreach (var target in ShaderModeProperties.targets)
+                    ValidateMaterial((Material)target);
             }
 
             EditorGUI.BeginChangeCheck();
@@ -138,8 +137,8 @@ namespace UnityEditor.Rendering.Universal.ShaderGUI
             }
             if (EditorGUI.EndChangeCheck())
             {
-                foreach (var obj in blendModeProp.targets)
-                    MaterialChanged((Material)obj);
+                foreach (var target in litProperties.workflowMode.targets)
+                    ValidateMaterial((Material)target);
             }
             base.DrawSurfaceOptions(material);
         }
@@ -163,7 +162,8 @@ namespace UnityEditor.Rendering.Universal.ShaderGUI
                 materialEditor.ShaderProperty(litProperties.reflections, LitGUI.Styles.reflectionsText);
                 if(EditorGUI.EndChangeCheck())
                 {
-                    MaterialChanged(material);
+                    foreach (var target in litProperties.highlights.targets)
+                        ValidateMaterial((Material)target);
                 }
             }
 
@@ -222,7 +222,7 @@ namespace UnityEditor.Rendering.Universal.ShaderGUI
                     material.SetTexture("_MetallicSpecGlossMap", texture);
             }
 
-            MaterialChanged(material);
+            ValidateMaterial(material);
         }
     }
 }

@@ -15,7 +15,7 @@ namespace Pico.Avatar.Sample
         private bool openGrapFunction = false;
         
         #region Mount Point function
-        public UnityEngine.XR.Interaction.Toolkit.XRRayInteractor RightRayInteractor;
+        public MonoBehaviour RightRayInteractor;
         private bool rTriggerButtonIsOnClick = false;
         private bool rTriggerButtonIsOnPress = false;
 
@@ -123,7 +123,7 @@ namespace Pico.Avatar.Sample
             if (rTriggerButtonIsOnClick)
             {
                 //ray check
-                if (RightRayInteractor == null)
+                if (!XriRayInteractor.TryGet(RightRayInteractor, out var rightRayInteractor))
                     return;
                     
                 //destory avatar mount point objects
@@ -134,9 +134,7 @@ namespace Pico.Avatar.Sample
                 }
                 // select cur RaycastHit obj as GrabObject
                 GrabObject = null;
-                RaycastHit hit;
-                bool state = RightRayInteractor.TryGetCurrent3DRaycastHit(out hit);
-                if (RightRayInteractor.TryGetCurrent3DRaycastHit(out hit))
+                if (rightRayInteractor.TryGetCurrent3DRaycastHit(out var hit))
                 {
                     var targetObj = (hit.collider.gameObject);
                     if (targetObj.name.StartsWith("HandGrab"))

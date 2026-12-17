@@ -65,6 +65,13 @@ namespace Pico
                         IDeviceInputReader deviceInputReader = avatar.Avatar.entity.deviceInputReader;
                         if (deviceInputReader is BodyTrackingDeviceInputReader)
                         {
+#if (UNITY_EDITOR_OSX || UNITY_EDITOR_WIN) && !PICO_LIVE_PREVIEW && !NO_XR
+                            // Keep the default pose when desktop Play Mode has no Live Preview tracking.
+                            var bodyAnimController = avatar.Avatar.entity.bodyAnimController;
+                            bodyAnimController.SetUseBodyTracking(false);
+                            // SetUseBodyTracking(false) re-enables biped IK.
+                            bodyAnimController.bipedIKController?.SetAllIKEnable(false);
+#endif
                             BodyTrackingDemoUIManager.Instance.ResetBodyTrackingDeviceInputReader((BodyTrackingDeviceInputReader)deviceInputReader);
                         }
                         else
