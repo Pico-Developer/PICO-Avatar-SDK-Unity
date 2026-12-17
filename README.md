@@ -8,7 +8,7 @@ The `release/6.1.0` branch contains the public PICO Avatar SDK 6.1.0 package.
 
 | Environment                    | Version                       |
 |--------------------------------|-------------------------------|
-| Unity Editor                   | &ge;2022.3, &lt; Unity 6      |
+| Unity Editor                   | &ge;2022.3                    |
 | PICO Avatar SDK                | &ge;6.1.0                     |
 | PICO Unity SDK (XR)            | &ge;6.0.0                     |
 | PICO Device's System Version  | &ge;6.0.0                     |
